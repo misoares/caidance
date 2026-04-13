@@ -31,8 +31,18 @@ Each phase produces a file that the next phase consumes. Everything lives in `fe
 
 ## Installation
 
-### 0. Initialize CLAUDE.md/AGENTS.md with VSM prompt
-TODO
+### 0. Initialize CLAUDE.md/AGENTS.md with a VSM structure
+
+cAIdance expects your project's `CLAUDE.md` (or `AGENTS.md`) to have at minimum:
+
+- **S5 — Identity**: what the project IS, its core invariants and values
+- **S3 — Control**: operational policies and constraints (e.g. "balance never goes negative", "denied requests are terminal")
+
+The `caidance:validate` phase reads S3 to check your spec against project policy. Without it, validation still runs structural checks but skips policy alignment.
+
+**Guided path:** Paste the contents of [`prompts/VSM.md`](prompts/VSM.md) into a conversation with Claude to collaboratively author a full five-layer VSM (S5→S1) for your project.
+
+**Quick path:** If you already have a `CLAUDE.md`, ensure it has at least the two sections above. See this project's own [`CLAUDE.md`](CLAUDE.md) for a worked example of the full VSM structure.
 
 ### 1. Copy skills into your project
 
@@ -277,12 +287,12 @@ Produces `tasks.edn`:
          :spec-ref "rule ExpireInvitations"}}
 
  {:id :resend-invitation-domain
-  :description "Pure validation + orchestration fn for ResendInvitation rule"
+  :description "Pure validation + orchestration fn for ResendInvitation rule; enforce max_resends config limit (default 3) as a requires guard"
   :deps [:invitation-db]
   :status :pending
   :files-modified []
   :meta {:layer :domain
-         :spec-ref "rule ResendInvitation"
+         :spec-ref "rule ResendInvitation, config max_resends"
          :notes "traces: notifications/send-email!"}}
 
  {:id :invitation-handlers
