@@ -1,0 +1,91 @@
+[{:id :create-invitation-migration
+  :description "Create invitations table with status enum, token, email, inviter_id FK, expires_at, accepted_at"
+  :deps []
+  :status :pending
+  :files-modified []
+  :meta {:layer :migration
+         :spec-ref "entity Invitation"}}
+
+ {:id :invitation-schema
+  :description "Define malli schemas for Invitation entity and API request/response shapes"
+  :deps [:create-invitation-migration]
+  :status :pending
+  :files-modified []
+  :meta {:layer :schema
+         :spec-ref "entity Invitation"}}
+
+ {:id :invitation-db
+  :description "DB namespace: create!, find-by-token, update-status!, find-active-by-email, find-expired"
+  :deps [:create-invitation-migration]
+  :status :pending
+  :files-modified []
+  :meta {:layer :db
+         :spec-ref "entity Invitation"}}
+
+ {:id :send-invitation-domain
+  :description "Pure validation + orchestration fn for SendInvitation rule"
+  :deps [:invitation-db :invitation-schema]
+  :status :pending
+  :files-modified []
+  :meta {:layer :domain
+         :spec-ref "rule SendInvitation"
+         :notes "traces: notifications/send-email! — call, don't re-implement"}}
+
+ {:id :accept-invitation-domain
+  :description "Pure validation + orchestration fn for AcceptInvitation rule"
+  :deps [:invitation-db :invitation-schema]
+  :status :pending
+  :files-modified []
+  :meta {:layer :domain
+         :spec-ref "rule AcceptInvitation"
+         :notes "traces: accounts/create-user! — call, don't re-implement"}}
+
+ {:id :revoke-invitation-domain
+  :description "Pure validation + orchestration fn for RevokeInvitation rule"
+  :deps [:invitation-db]
+  :status :pending
+  :files-modified []
+  :meta {:layer :domain
+         :spec-ref "rule RevokeInvitation"}}
+
+ {:id :expire-invitations-domain
+  :description "Background job: find all pending+expired invitations, update status"
+  :deps [:invitation-db]
+  :status :pending
+  :files-modified []
+  :meta {:layer :domain
+         :spec-ref "rule ExpireInvitations"}}
+
+ {:id :resend-invitation-domain
+  :description "Pure validation + orchestration fn for ResendInvitation rule"
+  :deps [:invitation-db]
+  :status :pending
+  :files-modified []
+  :meta {:layer :domain
+         :spec-ref "rule ResendInvitation"
+         :notes "traces: notifications/send-email!"}}
+
+ {:id :invitation-handlers
+  :description "REST handlers: POST /invitations, POST /accept, DELETE /:id, POST /:id/resend"
+  :deps [:send-invitation-domain :accept-invitation-domain :revoke-invitation-domain :resend-invitation-domain]
+  :status :pending
+  :files-modified []
+  :meta {:layer :backend
+         :spec-ref "rules SendInvitation, AcceptInvitation, RevokeInvitation, ResendInvitation"}}
+
+ {:id :invitation-frontend
+  :description "Invitation management page: table with email, status, expires_at; action buttons per row"
+  :deps [:invitation-handlers]
+  :status :pending
+  :files-modified []
+  :meta {:layer :frontend
+         :spec-ref "surface InvitationManagement"}}
+
+ {:id :invitation-domain-tests
+  :description "Pure unit tests for validate-send, validate-accept, validate-revoke, validate-resend"
+  :deps [:send-invitation-domain :accept-invitation-domain :revoke-invitation-domain :resend-invitation-domain]
+  :status :pending
+  :files-modified []
+  :meta {:layer :test
+         :spec-ref "rules SendInvitation, AcceptInvitation, RevokeInvitation, ResendInvitation"
+         :test-ns "myapp.domain.invitation-test"}}]

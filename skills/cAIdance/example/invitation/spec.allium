@@ -1,0 +1,96 @@
+-- allium: 3
+
+entity Invitation {
+  email: String
+  token: String
+  inviter: User
+  status: pending | accepted | revoked | expired
+  expires_at: Timestamp
+  accepted_at: Timestamp? when status = accepted
+
+  transitions status {
+    pending -> accepted
+    pending -> revoked
+    pending -> expired
+    terminal: accepted, revoked, expired
+  }
+
+  invariant UniqueActiveToken {
+    forall i1, i2 in Invitation:
+      i1.token = i2.token and i1.status = pending and i2.status = pending
+      => i1 = i2
+  }
+}
+
+external entity User {
+  email: String
+  name: String
+}
+
+config {
+  invitation_expiry: Duration = 7.days
+  max_resends: Integer = 3
+}
+
+rule SendInvitation {
+  when: InviteRequested(email, inviter)
+  requires: not exists(Invitation where email = email and status = pending)
+  ensures:
+    Invitation.created(email: email, inviter: inviter, token: generate_token(), expires_at: now + invitation_expiry, status: pending)
+    EmailSent(to: email, template: "invitation", token: invitation.token)
+  traces: notifications/send-email!
+  @guidance -- POST /api/invitations; 409 if active invitation exists for email
+}
+
+rule AcceptInvitation {
+  when: TokenClicked(token)
+  let invitation = Invitation where token = token and status = pending
+  requires: invitation.expires_at > now
+  ensures:
+    invitation.status = accepted
+    invitation.accepted_at = now
+    User.created(email: invitation.email)
+  traces: accounts/create-user!
+  @guidance -- POST /api/invitations/accept; token in request body; 410 if expired
+}
+
+rule RevokeInvitation {
+  when: RevokeRequested(invitation, actor)
+  requires: invitation.status = pending
+  requires: actor = invitation.inviter
+  ensures: invitation.status = revoked
+  @guidance -- DELETE /api/invitations/:id; 403 if actor != inviter
+}
+
+rule ExpireInvitations {
+  when: ScheduledCheck()
+  for invitation in Invitation where status = pending and expires_at <= now:
+    ensures: invitation.status = expired
+  @guidance -- background job, runs hourly
+}
+
+rule ResendInvitation {
+  when: ResendRequested(invitation, actor)
+  requires: invitation.status = expired
+  requires: actor = invitation.inviter
+  ensures:
+    invitation.status = pending
+    invitation.token = generate_token()
+    invitation.expires_at = now + invitation_expiry
+    EmailSent(to: invitation.email, template: "invitation", token: invitation.token)
+  traces: notifications/send-email!
+  @guidance -- POST /api/invitations/:id/resend; 400 if not expired
+}
+
+surface InvitationManagement {
+  facing inviter: User
+  context invitations: Invitation where inviter = inviter
+
+  exposes: invitations with [email, status, expires_at]
+  provides:
+    SendInvitation(email) when true
+    RevokeInvitation(invitation) when invitation.status = pending
+    ResendInvitation(invitation) when invitation.status = expired
+
+  @guidance -- /invitations page; table with actions column
+}
