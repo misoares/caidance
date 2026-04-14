@@ -57,12 +57,12 @@
          :spec-ref "rule ExpireInvitations"}}
 
  {:id :resend-invitation-domain
-  :description "Pure validation + orchestration fn for ResendInvitation rule"
+  :description "Pure validation + orchestration fn for ResendInvitation rule; enforce max_resends config limit (default 3) as a requires guard"
   :deps [:invitation-db]
   :status :pending
   :files-modified []
   :meta {:layer :domain
-         :spec-ref "rule ResendInvitation"
+         :spec-ref "rule ResendInvitation, config max_resends"
          :notes "traces: notifications/send-email!"}}
 
  {:id :invitation-handlers

@@ -1,6 +1,6 @@
 ---
 name: cAIdance
-description: Spec-Driven Development (cAIdance). Use when the user invokes cAIdance:init, cAIdance:elicit, cAIdance:spec, cAIdance:validate, cAIdance:plan, cAIdance:implement, or cAIdance:close to build a feature through structured specification and planning.
+description: Spec-Driven Development (cAIdance). Use when the user invokes cAIdance:init, cAIdance:elicit, cAIdance:spec, cAIdance:validate, cAIdance:plan, cAIdance:implement, cAIdance:close, or cAIdance:status to build a feature through structured specification and planning.
 ---
 
 # Spec-Driven Development (cAIdance)
@@ -20,7 +20,22 @@ A seven-phase workflow for implementing features through structured specificatio
         :cAIdance/validate  {:target :dispatching :actions [{:read "cAIdance/feature-validate/SKILL.md"}]}
         :cAIdance/plan      {:target :dispatching :actions [{:read "cAIdance/feature-plan/SKILL.md"}]}
         :cAIdance/implement {:target :dispatching :actions [{:read "cAIdance/feature-implement/SKILL.md"}]}
-        :cAIdance/close     {:target :dispatching :actions [{:read "cAIdance/feature-close/SKILL.md"}]}}}
+        :cAIdance/close     {:target :dispatching :actions [{:read "cAIdance/feature-close/SKILL.md"}]}
+        :cAIdance/status    {:target :reporting-status}}}
+  :reporting-status
+  {:entry {:action "read features/<feature>/ folder; report lifecycle phase based on artifact state"}
+   :on    {:done {:target :idle}}
+   :data
+   {:phase-detection
+    [["prompt.md missing or empty"   "→ :not-started — run cAIdance:init then write prompt.md"]
+     ["prompt.md filled, spec empty" "→ :prompted — run cAIdance:spec or cAIdance:elicit"]
+     ["spec filled, tasks empty"     "→ :specified — run cAIdance:validate then cAIdance:plan"]
+     ["tasks present, none started"  "→ :planned — run cAIdance:implement"]
+     ["tasks partially done"         "→ :implementing — run cAIdance:implement to continue"]
+     ["all tasks done/skipped"       "→ :implemented — run cAIdance:close"]
+     ["feature closed"               "→ :closed"]]
+    :output "report current phase, next recommended action, and any stuck tasks"
+    :invariants ["read-only — no mutations" "always reads from disk — never assumes"]}}
   :dispatching
   {:entry {:action "read current feature folder state; execute sub-skill"}
    :on    {:done {:target :idle}}}}
